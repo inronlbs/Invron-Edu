@@ -34,6 +34,16 @@ export default function Dashboard() {
     retry: false,
   });
 
+  // Default stats for development/testing
+  const defaultStats = {
+    totalStudents: 0,
+    activeTeachers: 0,
+    totalResources: 0,
+    activeCourses: 0
+  };
+
+  const currentStats = stats || defaultStats;
+
   if (isLoading || !isAuthenticated) {
     return <div>Loading...</div>;
   }
@@ -79,7 +89,7 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               <StatsCard
                 title="Total Students"
-                value={statsLoading ? "Loading..." : stats?.totalStudents?.toString() || "0"}
+                value={statsLoading ? "Loading..." : currentStats.totalStudents.toString()}
                 change="+12%"
                 icon={Users}
                 iconBgColor="bg-blue-100"
@@ -88,7 +98,7 @@ export default function Dashboard() {
               />
               <StatsCard
                 title="Active Teachers"
-                value={statsLoading ? "Loading..." : stats?.activeTeachers?.toString() || "0"}
+                value={statsLoading ? "Loading..." : currentStats.activeTeachers.toString()}
                 change="+5%"
                 icon={Users}
                 iconBgColor="bg-green-100"
@@ -97,7 +107,7 @@ export default function Dashboard() {
               />
               <StatsCard
                 title="Total Resources"
-                value={statsLoading ? "Loading..." : stats?.totalResources?.toString() || "0"}
+                value={statsLoading ? "Loading..." : currentStats.totalResources.toString()}
                 change="+28%"
                 icon={FolderOpen}
                 iconBgColor="bg-orange-100"
@@ -106,7 +116,7 @@ export default function Dashboard() {
               />
               <StatsCard
                 title="Active Courses"
-                value={statsLoading ? "Loading..." : stats?.activeCourses?.toString() || "0"}
+                value={statsLoading ? "Loading..." : currentStats.activeCourses.toString()}
                 change="+8%"
                 icon={Book}
                 iconBgColor="bg-purple-100"

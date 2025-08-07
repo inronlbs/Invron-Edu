@@ -64,6 +64,135 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Development test endpoints (no auth required for testing)
+  app.get('/api/test/dashboard/stats', async (req, res) => {
+    try {
+      const mockStats = {
+        totalStudents: 145,
+        activeTeachers: 12,
+        totalResources: 89,
+        activeCourses: 24
+      };
+      res.json(mockStats);
+    } catch (error) {
+      console.error("Error fetching test dashboard stats:", error);
+      res.status(500).json({ message: "Failed to fetch test dashboard stats" });
+    }
+  });
+
+  app.get('/api/test/resources', async (req, res) => {
+    try {
+      const mockResources = [
+        {
+          id: "1",
+          title: "Introduction to Artificial Intelligence",
+          description: "A comprehensive guide to AI fundamentals",
+          type: "pdf",
+          subject: "ai",
+          filePath: "/uploads/ai-intro.pdf",
+          fileName: "ai-intro.pdf",
+          fileSize: 2456789,
+          uploadedById: "instructor1",
+          courseId: "course1",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: "2",
+          title: "Robotics Programming Basics",
+          description: "Learn the fundamentals of robot programming",
+          type: "video",
+          subject: "robotics",
+          filePath: "/uploads/robotics-basics.mp4",
+          fileName: "robotics-basics.mp4",
+          fileSize: 15678234,
+          uploadedById: "instructor2",
+          courseId: "course2",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: "3",
+          title: "Data Structures and Algorithms",
+          description: "Essential computer science concepts",
+          type: "pdf",
+          subject: "computer_science",
+          filePath: "/uploads/data-structures.pdf",
+          fileName: "data-structures.pdf",
+          fileSize: 3456789,
+          uploadedById: "instructor3",
+          courseId: "course3",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        }
+      ];
+      res.json(mockResources);
+    } catch (error) {
+      console.error("Error fetching test resources:", error);
+      res.status(500).json({ message: "Failed to fetch test resources" });
+    }
+  });
+
+  app.get('/api/test/courses', async (req, res) => {
+    try {
+      const mockCourses = [
+        {
+          id: "course1",
+          name: "AI Fundamentals",
+          description: "Learn the basics of artificial intelligence",
+          subject: "ai",
+          instructorId: "instructor1",
+          status: "active",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: "course2",
+          name: "Robotics Engineering",
+          description: "Build and program robots from scratch",
+          subject: "robotics",
+          instructorId: "instructor2",
+          status: "active",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: "course3",
+          name: "Computer Science Principles",
+          description: "Core concepts in computer science",
+          subject: "computer_science",
+          instructorId: "instructor3",
+          status: "draft",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        }
+      ];
+      res.json(mockCourses);
+    } catch (error) {
+      console.error("Error fetching test courses:", error);
+      res.status(500).json({ message: "Failed to fetch test courses" });
+    }
+  });
+
+  app.get('/api/test/auth/user', async (req, res) => {
+    try {
+      const mockUser = {
+        id: "test-user-123",
+        email: "test@invronlabs.com",
+        firstName: "Test",
+        lastName: "User",
+        role: "admin",
+        profileImageUrl: "https://via.placeholder.com/150",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      res.json(mockUser);
+    } catch (error) {
+      console.error("Error fetching test user:", error);
+      res.status(500).json({ message: "Failed to fetch test user" });
+    }
+  });
+
   // User management routes
   app.get('/api/users', isAuthenticated, async (req: any, res) => {
     try {

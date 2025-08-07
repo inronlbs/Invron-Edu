@@ -51,6 +51,9 @@ export default function Resources() {
     retry: false,
   });
 
+  // Default empty array for resources
+  const currentResources = resources || [];
+
   const getResourceIcon = (type: string) => {
     switch (type) {
       case 'pdf':
@@ -79,6 +82,9 @@ export default function Resources() {
     return user?.role === 'admin' || resource.uploadedById === user?.id;
   };
 
+  // Default user object for type safety
+  const currentUser = user || { role: 'student', id: null };
+
   if (isLoading || !isAuthenticated) {
     return <div>Loading...</div>;
   }
@@ -101,7 +107,7 @@ export default function Resources() {
                     Browse and manage educational resources across all subjects.
                   </p>
                 </div>
-                {(user?.role === 'admin' || user?.role === 'teacher') && (
+                {(currentUser.role === 'admin' || currentUser.role === 'teacher') && (
                   <div className="mt-4 lg:mt-0">
                     <Button 
                       onClick={() => window.location.href = '/upload'}
@@ -164,7 +170,7 @@ export default function Resources() {
                     </CardContent>
                   </Card>
                 ))
-              ) : !resources || resources.length === 0 ? (
+              ) : !currentResources || currentResources.length === 0 ? (
                 <div className="col-span-full text-center py-12">
                   <div className="w-24 h-24 bg-neutral-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <FileText className="w-12 h-12 text-neutral-400" />
@@ -177,7 +183,7 @@ export default function Resources() {
                       ? "Try adjusting your search criteria or filters."
                       : "Get started by uploading your first resource."}
                   </p>
-                  {(user?.role === 'admin' || user?.role === 'teacher') && !searchQuery && !selectedSubject && (
+                  {(currentUser.role === 'admin' || currentUser.role === 'teacher') && !searchQuery && !selectedSubject && (
                     <Button 
                       onClick={() => window.location.href = '/upload'}
                       data-testid="button-upload-first-resource"
@@ -187,7 +193,7 @@ export default function Resources() {
                   )}
                 </div>
               ) : (
-                resources.map((resource: any) => {
+                currentResources.map((resource: any) => {
                   const { icon: Icon, color, bgColor } = getResourceIcon(resource.type);
                   
                   return (

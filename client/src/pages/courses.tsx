@@ -44,6 +44,10 @@ export default function Courses() {
     retry: false,
   });
 
+  // Default empty array and user object for type safety
+  const currentCourses = courses || [];
+  const currentUser = user || { role: 'student', id: null };
+
   const getSubjectIcon = (subject: string) => {
     switch (subject) {
       case 'ai':
@@ -83,7 +87,7 @@ export default function Courses() {
     }
   };
 
-  const filteredCourses = courses?.filter((course: any) => {
+  const filteredCourses = currentCourses?.filter((course: any) => {
     const matchesSearch = !searchQuery || 
       course.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       course.description?.toLowerCase().includes(searchQuery.toLowerCase());
@@ -113,7 +117,7 @@ export default function Courses() {
                     Manage all courses and their content across different subjects.
                   </p>
                 </div>
-                {(user?.role === 'admin' || user?.role === 'teacher') && (
+                {(currentUser.role === 'admin' || currentUser.role === 'teacher') && (
                   <div className="mt-4 lg:mt-0">
                     <Button 
                       className="bg-primary hover:bg-primary/90"
@@ -267,7 +271,7 @@ export default function Courses() {
                                 >
                                   <Eye className="w-4 h-4" />
                                 </Button>
-                                {(user?.role === 'admin') && (
+                                {(currentUser.role === 'admin') && (
                                   <Button
                                     variant="ghost"
                                     size="sm"

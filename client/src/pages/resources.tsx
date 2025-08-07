@@ -41,7 +41,7 @@ export default function Resources() {
   const buildQueryString = () => {
     const params = new URLSearchParams();
     if (searchQuery) params.append('search', searchQuery);
-    if (selectedSubject) params.append('subject', selectedSubject);
+    if (selectedSubject && selectedSubject !== 'all') params.append('subject', selectedSubject);
     const queryString = params.toString();
     return queryString ? `?${queryString}` : '';
   };
@@ -78,12 +78,12 @@ export default function Resources() {
     return new Date(dateString).toLocaleDateString();
   };
 
-  const canEditResource = (resource: any) => {
-    return user?.role === 'admin' || resource.uploadedById === user?.id;
-  };
-
   // Default user object for type safety
   const currentUser = user || { role: 'student', id: null };
+
+  const canEditResource = (resource: any) => {
+    return currentUser?.role === 'admin' || resource.uploadedById === currentUser?.id;
+  };
 
   if (isLoading || !isAuthenticated) {
     return <div>Loading...</div>;
@@ -140,7 +140,7 @@ export default function Resources() {
                     <SelectValue placeholder="All Subjects" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Subjects</SelectItem>
+                    <SelectItem value="all">All Subjects</SelectItem>
                     <SelectItem value="ai">Artificial Intelligence</SelectItem>
                     <SelectItem value="robotics">Robotics</SelectItem>
                     <SelectItem value="computer_science">Computer Science</SelectItem>
@@ -170,7 +170,7 @@ export default function Resources() {
                     </CardContent>
                   </Card>
                 ))
-              ) : !currentResources || currentResources.length === 0 ? (
+              ) : !currentResources || (currentResources as any[]).length === 0 ? (
                 <div className="col-span-full text-center py-12">
                   <div className="w-24 h-24 bg-neutral-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <FileText className="w-12 h-12 text-neutral-400" />
@@ -193,7 +193,7 @@ export default function Resources() {
                   )}
                 </div>
               ) : (
-                currentResources.map((resource: any) => {
+                (currentResources as any[]).map((resource: any) => {
                   const { icon: Icon, color, bgColor } = getResourceIcon(resource.type);
                   
                   return (

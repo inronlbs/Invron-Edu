@@ -91,7 +91,7 @@ export default function Courses() {
     const matchesSearch = !searchQuery || 
       course.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       course.description?.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesSubject = !selectedSubject || course.subject === selectedSubject;
+    const matchesSubject = !selectedSubject || selectedSubject === 'all' || course.subject === selectedSubject;
     return matchesSearch && matchesSubject;
   }) || [];
 
@@ -149,7 +149,7 @@ export default function Courses() {
                     <SelectValue placeholder="All Subjects" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Subjects</SelectItem>
+                    <SelectItem value="all">All Subjects</SelectItem>
                     <SelectItem value="ai">AI & Machine Learning</SelectItem>
                     <SelectItem value="robotics">Robotics</SelectItem>
                     <SelectItem value="computer_science">Computer Science</SelectItem>

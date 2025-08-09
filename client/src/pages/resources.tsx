@@ -21,7 +21,7 @@ export default function Resources() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading, user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSubject, setSelectedSubject] = useState<string>("");
+  const [selectedSubject, setSelectedSubject] = useState<string>("all");
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -82,7 +82,7 @@ export default function Resources() {
   const currentUser = user || { role: 'student', id: null };
 
   const canEditResource = (resource: any) => {
-    return currentUser?.role === 'admin' || resource.uploadedById === currentUser?.id;
+    return currentUser.role === 'admin' || resource.uploadedById === currentUser.id;
   };
 
   if (isLoading || !isAuthenticated) {

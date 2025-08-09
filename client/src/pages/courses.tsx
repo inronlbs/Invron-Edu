@@ -22,7 +22,7 @@ export default function Courses() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading, user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSubject, setSelectedSubject] = useState<string>("");
+  const [selectedSubject, setSelectedSubject] = useState<string>("all");
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -87,7 +87,7 @@ export default function Courses() {
     }
   };
 
-  const filteredCourses = currentCourses?.filter((course: any) => {
+  const filteredCourses = (currentCourses as any[])?.filter((course: any) => {
     const matchesSearch = !searchQuery || 
       course.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       course.description?.toLowerCase().includes(searchQuery.toLowerCase());

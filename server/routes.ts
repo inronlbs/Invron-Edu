@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { seedDatabase } from "./seed";
 import { insertCourseSchema, insertResourceSchema, insertCourseEnrollmentSchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
@@ -405,6 +406,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.sendFile(path.resolve(filePath));
     } else {
       res.status(404).json({ message: "File not found" });
+    }
+  });
+
+  // Database seeding endpoint (development only)
+  app.post('/api/seed', async (req, res) => {
+    try {
+      await seedDatabase();
+      res.json({ message: 'Database seeded successfully' });
+    } catch (error) {
+      console.error('Seeding error:', error);
+      res.status(500).json({ error: 'Failed to seed database' });
     }
   });
 

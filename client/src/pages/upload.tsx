@@ -1,9 +1,7 @@
 import { useState, useEffect } from "react";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { isUnauthorizedError } from "@/lib/authUtils";
-import { apiRequest } from "@/lib/queryClient";
 import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
 import FileDropzone from "@/components/upload/file-dropzone";
@@ -16,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function Upload() {
   const { toast } = useToast();
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { user, firebaseUser } = useAuth();
   const queryClient = useQueryClient();
   
   const [title, setTitle] = useState("");
@@ -25,22 +23,6 @@ export default function Upload() {
   const [type, setType] = useState("");
   const [file, setFile] = useState<File | null>(null);
 
-  // Redirect to home if not authenticated
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
-    }
-  }, [isAuthenticated, isLoading, toast]);
-
-  // Check if user has permission to upload
   useEffect(() => {
     if (user && user.role === 'student') {
       toast({
@@ -51,13 +33,68 @@ export default function Upload() {
       setTimeout(() => {
         window.history.back();
       }, 1000);
-      return;
     }
   }, [user, toast]);
 
   const uploadMutation = useMutation({
-    mutationFn: async (formData: FormData) => {
-      return await apiRequest('POST', '/api/resources', formData);
+    mutationFn: async ({ title, description, subject, type, file }: { title: string, description: string, subject: string, type: string, file: File | null }) => {
+      let fileUrl = null;
+      let fileName = null;
+      let fileSize = null;
+
+      if (file) {
+        // 1. Get signed URL from our backend
+        const token = await firebaseUser?.getIdToken();
+        const res = await fetch('/api/resources/upload-url', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ fileName: file.name, contentType: file.type }),
+        });
+
+        if (!res.ok) {
+          throw new Error('Failed to get signed URL');
+        }
+
+        const { uploadUrl, fileUrl: publicFileUrl } = await res.json();
+        fileUrl = publicFileUrl;
+        fileName = file.name;
+        fileSize = file.size;
+
+        // 2. Upload file to signed URL
+        const uploadRes = await fetch(uploadUrl, {
+          method: 'PUT',
+          body: file,
+          headers: {
+            'Content-Type': file.type,
+          },
+        });
+
+        if (!uploadRes.ok) {
+          throw new Error('Failed to upload file to storage');
+        }
+      }
+
+      // 3. Create resource in our database
+      const token = await firebaseUser?.getIdToken();
+      const resourceData = { title, description, subject, type, fileUrl, fileName, fileSize };
+
+      const createRes = await fetch('/api/resources', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(resourceData),
+      });
+
+      if (!createRes.ok) {
+        throw new Error('Failed to create resource in database');
+      }
+
+      return createRes.json();
     },
     onSuccess: () => {
       toast({
@@ -77,17 +114,6 @@ export default function Upload() {
       queryClient.invalidateQueries({ queryKey: ['/api/dashboard/stats'] });
     },
     onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
       toast({
         title: "Error",
         description: error.message || "Failed to upload resource",
@@ -99,51 +125,23 @@ export default function Upload() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!title.trim()) {
+    if (!title.trim() || !subject || !type) {
       toast({
         title: "Validation Error",
-        description: "Please provide a title for the resource.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    if (!subject) {
-      toast({
-        title: "Validation Error", 
-        description: "Please select a subject.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    if (!type) {
-      toast({
-        title: "Validation Error",
-        description: "Please select a resource type.",
+        description: "Please fill out all required fields.",
         variant: "destructive",
       });
       return;
     }
 
-    const formData = new FormData();
-    formData.append('title', title.trim());
-    formData.append('description', description.trim());
-    formData.append('subject', subject);
-    formData.append('type', type);
-    
-    if (file) {
-      formData.append('file', file);
-    }
-
-    uploadMutation.mutate(formData);
+    uploadMutation.mutate({ title, description, subject, type, file });
   };
 
-  if (isLoading || !isAuthenticated) {
+  if (!user) {
     return <div>Loading...</div>;
   }
 
-  if (user?.role === 'student') {
+  if (user.role === 'student') {
     return <div>Access denied...</div>;
   }
 

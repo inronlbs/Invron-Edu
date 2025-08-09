@@ -1,56 +1,31 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { isAuthenticated } from "./auth";
 import { seedDatabase } from "./seed";
 import { insertCourseSchema, insertResourceSchema, insertCourseEnrollmentSchema } from "@shared/schema";
-import multer from "multer";
 import path from "path";
 import fs from "fs";
 
-// Configure multer for file uploads
-const uploadDir = 'uploads';
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-const storage_multer = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, uploadDir);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-  }
-});
-
-const upload = multer({ 
-  storage: storage_multer,
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB limit
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = ['.pdf', '.doc', '.docx', '.mp4', '.avi', '.mov', '.txt', '.md'];
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (allowedTypes.includes(ext)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Invalid file type'));
-    }
-  }
-});
-
-export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware
-  await setupAuth(app);
-
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+export function registerRoutes(app: Express) {
+  // Sync user with database
+  app.post('/api/users/sync', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
+      const { uid, email, name } = req.user;
+      const [firstName, lastName] = name ? name.split(' ') : [null, null];
+
+      await storage.upsertUser({
+        id: uid,
+        email: email,
+        firstName: firstName,
+        lastName: lastName,
+        profileImageUrl: req.user.picture || null,
+      });
+
+      const user = await storage.getUser(uid);
       res.json(user);
     } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
+      console.error("Error syncing user:", error);
+      res.status(500).json({ message: "Failed to sync user" });
     }
   });
 
@@ -65,139 +40,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Development test endpoints (no auth required for testing)
-  app.get('/api/test/dashboard/stats', async (req, res) => {
-    try {
-      const mockStats = {
-        totalStudents: 145,
-        activeTeachers: 12,
-        totalResources: 89,
-        activeCourses: 24
-      };
-      res.json(mockStats);
-    } catch (error) {
-      console.error("Error fetching test dashboard stats:", error);
-      res.status(500).json({ message: "Failed to fetch test dashboard stats" });
-    }
-  });
-
-  app.get('/api/test/resources', async (req, res) => {
-    try {
-      const mockResources = [
-        {
-          id: "1",
-          title: "Introduction to Artificial Intelligence",
-          description: "A comprehensive guide to AI fundamentals",
-          type: "pdf",
-          subject: "ai",
-          filePath: "/uploads/ai-intro.pdf",
-          fileName: "ai-intro.pdf",
-          fileSize: 2456789,
-          uploadedById: "instructor1",
-          courseId: "course1",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        },
-        {
-          id: "2",
-          title: "Robotics Programming Basics",
-          description: "Learn the fundamentals of robot programming",
-          type: "video",
-          subject: "robotics",
-          filePath: "/uploads/robotics-basics.mp4",
-          fileName: "robotics-basics.mp4",
-          fileSize: 15678234,
-          uploadedById: "instructor2",
-          courseId: "course2",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        },
-        {
-          id: "3",
-          title: "Data Structures and Algorithms",
-          description: "Essential computer science concepts",
-          type: "pdf",
-          subject: "computer_science",
-          filePath: "/uploads/data-structures.pdf",
-          fileName: "data-structures.pdf",
-          fileSize: 3456789,
-          uploadedById: "instructor3",
-          courseId: "course3",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        }
-      ];
-      res.json(mockResources);
-    } catch (error) {
-      console.error("Error fetching test resources:", error);
-      res.status(500).json({ message: "Failed to fetch test resources" });
-    }
-  });
-
-  app.get('/api/test/courses', async (req, res) => {
-    try {
-      const mockCourses = [
-        {
-          id: "course1",
-          name: "AI Fundamentals",
-          description: "Learn the basics of artificial intelligence",
-          subject: "ai",
-          instructorId: "instructor1",
-          status: "active",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        },
-        {
-          id: "course2",
-          name: "Robotics Engineering",
-          description: "Build and program robots from scratch",
-          subject: "robotics",
-          instructorId: "instructor2",
-          status: "active",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        },
-        {
-          id: "course3",
-          name: "Computer Science Principles",
-          description: "Core concepts in computer science",
-          subject: "computer_science",
-          instructorId: "instructor3",
-          status: "draft",
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        }
-      ];
-      res.json(mockCourses);
-    } catch (error) {
-      console.error("Error fetching test courses:", error);
-      res.status(500).json({ message: "Failed to fetch test courses" });
-    }
-  });
-
-  app.get('/api/test/auth/user', async (req, res) => {
-    try {
-      const mockUser = {
-        id: "test-user-123",
-        email: "test@invronlabs.com",
-        firstName: "Test",
-        lastName: "User",
-        role: "admin",
-        profileImageUrl: "https://via.placeholder.com/150",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-      res.json(mockUser);
-    } catch (error) {
-      console.error("Error fetching test user:", error);
-      res.status(500).json({ message: "Failed to fetch test user" });
-    }
-  });
 
   // User management routes
   app.get('/api/users', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (user?.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -222,7 +69,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/users/:id/role', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (user?.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -247,14 +94,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/courses/:id', isAuthenticated, async (req, res) => {
+  app.get('/api/courses/:id', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
       const course = await storage.getCourseById(id);
+
       if (!course) {
         return res.status(404).json({ message: "Course not found" });
       }
-      res.json(course);
+
+      const resources = await storage.getResourcesByCourse(id);
+
+      let students = [];
+      const user = await storage.getUser(req.user.uid);
+      if (user?.role === 'teacher' || user?.role === 'admin') {
+        students = await storage.getEnrolledStudentsByCourseId(id);
+      }
+
+      res.json({ ...course, resources, students });
     } catch (error) {
       console.error("Error fetching course:", error);
       res.status(500).json({ message: "Failed to fetch course" });
@@ -263,7 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/courses', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (user?.role !== 'admin' && user?.role !== 'teacher') {
         return res.status(403).json({ message: "Teacher or admin access required" });
       }
@@ -279,7 +136,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/courses/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (user?.role !== 'admin' && user?.role !== 'teacher') {
         return res.status(403).json({ message: "Teacher or admin access required" });
       }
@@ -296,7 +153,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/courses/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (user?.role !== 'admin') {
         return res.status(403).json({ message: "Admin access required" });
       }
@@ -311,6 +168,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Resource management routes
+  app.post('/api/resources/upload-url', isAuthenticated, async (req, res) => {
+    try {
+      const { fileName, contentType } = req.body;
+      if (!fileName || !contentType) {
+        return res.status(400).json({ message: 'fileName and contentType are required' });
+      }
+
+      const { storage } = await import('./firebase');
+      const bucket = storage.bucket();
+      const file = bucket.file(`resources/${Date.now()}-${fileName}`);
+
+      const options = {
+        version: 'v4' as const,
+        action: 'write' as const,
+        expires: Date.now() + 15 * 60 * 1000, // 15 minutes
+        contentType,
+      };
+
+      const [url] = await file.getSignedUrl(options);
+      res.json({ uploadUrl: url, fileUrl: file.publicUrl() });
+    } catch (error) {
+      console.error("Error creating signed URL:", error);
+      res.status(500).json({ message: "Failed to create signed URL" });
+    }
+  });
+
   app.get('/api/resources', isAuthenticated, async (req, res) => {
     try {
       const { subject, course, search } = req.query;
@@ -344,19 +227,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/resources', isAuthenticated, upload.single('file'), async (req: any, res) => {
+  app.post('/api/resources', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       if (user?.role !== 'admin' && user?.role !== 'teacher') {
         return res.status(403).json({ message: "Teacher or admin access required" });
       }
 
       const resourceData = {
         ...req.body,
-        uploadedById: req.user.claims.sub,
-        fileUrl: req.file ? `/uploads/${req.file.filename}` : null,
-        fileName: req.file?.originalname,
-        fileSize: req.file?.size,
+        uploadedById: req.user.uid,
       };
 
       const validatedData = insertResourceSchema.parse(resourceData);
@@ -370,7 +250,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/resources/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       const resource = await storage.getResourceById(req.params.id);
       
       if (!resource) {
@@ -382,15 +262,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
       
-      await storage.deleteResource(req.params.id);
-      
-      // Delete file from filesystem if it exists
       if (resource.fileUrl) {
-        const filePath = path.join(uploadDir, path.basename(resource.fileUrl));
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
+        try {
+          const { storage: firebaseStorage } = await import('./firebase');
+          const bucket = firebaseStorage.bucket();
+          const filePath = new URL(resource.fileUrl).pathname.split('/').slice(2).join('/');
+          await bucket.file(filePath).delete();
+        } catch (error) {
+          console.error("Error deleting file from Firebase Storage:", error);
+          // Don't block the resource deletion if the file deletion fails
         }
       }
+
+      await storage.deleteResource(req.params.id);
       
       res.status(204).send();
     } catch (error) {
@@ -399,15 +283,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serve uploaded files
-  app.use('/uploads', isAuthenticated, (req, res, next) => {
-    const filePath = path.join(uploadDir, req.path);
-    if (fs.existsSync(filePath)) {
-      res.sendFile(path.resolve(filePath));
-    } else {
-      res.status(404).json({ message: "File not found" });
-    }
-  });
 
   // Database seeding endpoint (development only)
   app.post('/api/seed', async (req, res) => {
@@ -423,12 +298,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Enrollment routes
   app.post('/api/enrollments', isAuthenticated, async (req: any, res) => {
     try {
-      const user = await storage.getUser(req.user.claims.sub);
+      const user = await storage.getUser(req.user.uid);
       
       // Students can enroll themselves, teachers/admins can enroll others
       const enrollmentData = {
         ...req.body,
-        studentId: user?.role === 'student' ? req.user.claims.sub : req.body.studentId
+        studentId: user?.role === 'student' ? req.user.uid : req.body.studentId
       };
       
       const validatedData = insertCourseEnrollmentSchema.parse(enrollmentData);
@@ -451,6 +326,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  const httpServer = createServer(app);
-  return httpServer;
+  // Student-specific routes
+  app.get('/api/student/courses', isAuthenticated, async (req: any, res) => {
+    try {
+      const courses = await storage.getEnrolledCoursesByStudentId(req.user.uid);
+      res.json(courses);
+    } catch (error) {
+      console.error("Error fetching student courses:", error);
+      res.status(500).json({ message: "Failed to fetch student courses" });
+    }
+  });
 }

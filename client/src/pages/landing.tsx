@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Brain, Bot, Monitor, GraduationCap, Users, BookOpen } from "lucide-react";
+import { LoginDialog } from "@/components/LoginDialog";
 
 export default function Landing() {
   return (
@@ -17,13 +18,14 @@ export default function Landing() {
                 <span className="text-xl font-semibold text-neutral-800">Invron Labs</span>
               </div>
             </div>
-            <Button 
-              onClick={() => window.location.href = '/api/login'}
-              className="bg-primary hover:bg-primary/90"
-              data-testid="button-login"
-            >
-              Sign In
-            </Button>
+            <LoginDialog>
+              <Button
+                className="bg-primary hover:bg-primary/90"
+                data-testid="button-login"
+              >
+                Sign In
+              </Button>
+            </LoginDialog>
           </div>
         </div>
       </header>
@@ -39,14 +41,15 @@ export default function Landing() {
             Comprehensive student management and resource sharing platform for modern AI, 
             Robotics, and Computer Science education. Built for schools, teachers, and students.
           </p>
-          <Button 
-            size="lg" 
-            onClick={() => window.location.href = '/api/login'}
-            className="bg-primary hover:bg-primary/90 text-lg px-8 py-4"
-            data-testid="button-get-started"
-          >
-            Get Started
-          </Button>
+          <LoginDialog>
+            <Button
+              size="lg"
+              className="bg-primary hover:bg-primary/90 text-lg px-8 py-4"
+              data-testid="button-get-started"
+            >
+              Get Started
+            </Button>
+          </LoginDialog>
         </div>
       </section>
 
@@ -179,14 +182,15 @@ export default function Landing() {
                   Join thousands of educators already using Invron Labs 
                   to deliver cutting-edge STEM education.
                 </p>
-                <Button 
-                  size="lg"
-                  onClick={() => window.location.href = '/api/login'}
-                  className="bg-primary hover:bg-primary/90 w-full"
-                  data-testid="button-start-teaching"
-                >
-                  Start Teaching Today
-                </Button>
+                <LoginDialog>
+                  <Button
+                    size="lg"
+                    className="bg-primary hover:bg-primary/90 w-full"
+                    data-testid="button-start-teaching"
+                  >
+                    Start Teaching Today
+                  </Button>
+                </LoginDialog>
               </div>
             </div>
           </div>

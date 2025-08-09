@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/layout/header";
@@ -17,36 +17,27 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Search, Brain, Bot, Monitor, Edit, Eye, Trash2 } from "lucide-react";
+import { CourseDetailDrawer } from "@/components/dashboard/CourseDetailDrawer";
 
 export default function Courses() {
   const { toast } = useToast();
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSubject, setSelectedSubject] = useState<string>("all");
-
-  // Redirect to home if not authenticated
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
-    }
-  }, [isAuthenticated, isLoading, toast]);
+  const [selectedCourse, setSelectedCourse] = useState<any>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const { data: courses, isLoading: coursesLoading } = useQuery({
     queryKey: ["/api/courses"],
-    retry: false,
+    enabled: !!user,
   });
 
-  // Default empty array and user object for type safety
-  const currentCourses = courses || [];
   const currentUser = user || { role: 'student', id: null };
+
+  const handleViewDetails = (course: any) => {
+    setSelectedCourse(course);
+    setIsDrawerOpen(true);
+  };
 
   const getSubjectIcon = (subject: string) => {
     switch (subject) {
@@ -87,7 +78,7 @@ export default function Courses() {
     }
   };
 
-  const filteredCourses = (currentCourses as any[])?.filter((course: any) => {
+  const filteredCourses = (courses as any[])?.filter((course: any) => {
     const matchesSearch = !searchQuery || 
       course.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       course.description?.toLowerCase().includes(searchQuery.toLowerCase());
@@ -95,7 +86,7 @@ export default function Courses() {
     return matchesSearch && matchesSubject;
   }) || [];
 
-  if (isLoading || !isAuthenticated) {
+  if (!user) {
     return <div>Loading...</div>;
   }
 
@@ -175,7 +166,6 @@ export default function Courses() {
                   </TableHeader>
                   <TableBody>
                     {coursesLoading ? (
-                      // Loading rows
                       [...Array(5)].map((_, i) => (
                         <TableRow key={i} className="animate-pulse">
                           <TableCell>
@@ -242,12 +232,12 @@ export default function Courses() {
                             </TableCell>
                             <TableCell>
                               <span className="text-sm text-neutral-800" data-testid={`course-students-${course.id}`}>
-                                0
+                                {course.students?.length || 0}
                               </span>
                             </TableCell>
                             <TableCell>
                               <span className="text-sm text-neutral-800" data-testid={`course-resources-${course.id}`}>
-                                0
+                                {course.resources?.length || 0}
                               </span>
                             </TableCell>
                             <TableCell data-testid={`course-status-${course.id}`}>
@@ -268,6 +258,7 @@ export default function Courses() {
                                   size="sm"
                                   className="text-neutral-500 hover:text-neutral-700"
                                   data-testid={`course-view-${course.id}`}
+                                  onClick={() => handleViewDetails(course)}
                                 >
                                   <Eye className="w-4 h-4" />
                                 </Button>
@@ -306,6 +297,11 @@ export default function Courses() {
           </div>
         </main>
       </div>
+      <CourseDetailDrawer
+        course={selectedCourse}
+        isOpen={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+      />
     </div>
   );
 }

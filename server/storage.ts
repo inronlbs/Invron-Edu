@@ -54,6 +54,8 @@ export interface IStorage {
   unenrollStudent(courseId: string, studentId: string): Promise<void>;
   getStudentEnrollments(studentId: string): Promise<CourseEnrollment[]>;
   getCourseEnrollments(courseId: string): Promise<CourseEnrollment[]>;
+  getEnrolledCoursesByStudentId(studentId: string): Promise<Course[]>;
+  getEnrolledStudentsByCourseId(courseId: string): Promise<User[]>;
   
   // Statistics
   getDashboardStats(): Promise<{
@@ -221,6 +223,42 @@ export class DatabaseStorage implements IStorage {
 
   async getCourseEnrollments(courseId: string): Promise<CourseEnrollment[]> {
     return await db.select().from(courseEnrollments).where(eq(courseEnrollments.courseId, courseId));
+  }
+
+  async getEnrolledCoursesByStudentId(studentId: string): Promise<Course[]> {
+    const enrollments = await db
+      .select({ courseId: courseEnrollments.courseId })
+      .from(courseEnrollments)
+      .where(eq(courseEnrollments.studentId, studentId));
+
+    if (enrollments.length === 0) {
+      return [];
+    }
+
+    const courseIds = enrollments.map((e) => e.courseId);
+
+    return await db
+      .select()
+      .from(courses)
+      .where(or(...courseIds.map((id) => eq(courses.id, id))));
+  }
+
+  async getEnrolledStudentsByCourseId(courseId: string): Promise<User[]> {
+    const enrollments = await db
+      .select({ studentId: courseEnrollments.studentId })
+      .from(courseEnrollments)
+      .where(eq(courseEnrollments.courseId, courseId));
+
+    if (enrollments.length === 0) {
+      return [];
+    }
+
+    const studentIds = enrollments.map((e) => e.studentId);
+
+    return await db
+      .select()
+      .from(users)
+      .where(or(...studentIds.map((id) => eq(users.id, id))));
   }
 
   // Statistics
